@@ -478,6 +478,406 @@ a[href] {
   animation: editor-x-pulse 1.4s ease-in-out infinite;
 }
 
+/* =========================================================
+   EDITOR X — Heavy animation system
+   ========================================================= */
+
+/* --- Entrance choreography --------------------------------------------- */
+
+@keyframes editor-x-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes editor-x-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes editor-x-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes editor-x-slide-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes editor-x-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes editor-x-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  70% {
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* --- Ambient chrome ----------------------------------------------------- */
+
+@keyframes editor-x-gradient-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes editor-x-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 6px rgba(59, 130, 246, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 0 18px rgba(59, 130, 246, 0.65),
+      0 0 32px rgba(34, 211, 238, 0.25);
+  }
+}
+
+@keyframes editor-x-sheen {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes editor-x-shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+@keyframes editor-x-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+@keyframes editor-x-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes editor-x-spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- Status / indicators ------------------------------------------------ */
+
+@keyframes editor-x-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes editor-x-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@keyframes editor-x-typing-caret {
+  0%,
+  49% {
+    border-right-color: rgba(34, 211, 238, 0.9);
+  }
+  50%,
+  100% {
+    border-right-color: transparent;
+  }
+}
+
+@keyframes editor-x-scanline {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100%);
+  }
+}
+
+/* --- Notice / toast ----------------------------------------------------- */
+
+@keyframes editor-x-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* --- Applied classes ---------------------------------------------------- */
+
+.ax-animate-fade {
+  animation: editor-x-fade-in 0.45s ease both;
+}
+
+.ax-animate-rise {
+  animation: editor-x-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ax-animate-slide-left {
+  animation: editor-x-slide-left 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ax-animate-slide-right {
+  animation: editor-x-slide-right 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ax-animate-zoom {
+  animation: editor-x-zoom-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ax-animate-pop {
+  animation: editor-x-pop 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Staggered children: apply to a container, animate each child. */
+.ax-stagger > * {
+  animation: editor-x-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ax-stagger > *:nth-child(1) { animation-delay: 0.03s; }
+.ax-stagger > *:nth-child(2) { animation-delay: 0.08s; }
+.ax-stagger > *:nth-child(3) { animation-delay: 0.13s; }
+.ax-stagger > *:nth-child(4) { animation-delay: 0.18s; }
+.ax-stagger > *:nth-child(5) { animation-delay: 0.23s; }
+.ax-stagger > *:nth-child(6) { animation-delay: 0.28s; }
+.ax-stagger > *:nth-child(7) { animation-delay: 0.33s; }
+.ax-stagger > *:nth-child(8) { animation-delay: 0.38s; }
+
+/* Animated gradient text (logo / headings). */
+.ax-gradient-text {
+  background: linear-gradient(
+    90deg,
+    #22d3ee,
+    #3b82f6,
+    #a855f7,
+    #22d3ee
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: editor-x-gradient-shift 6s ease infinite;
+}
+
+/* Animated gradient hairline under the header. */
+.ax-gradient-border {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #22d3ee,
+    #3b82f6,
+    #a855f7,
+    transparent
+  );
+  background-size: 300% 100%;
+  animation: editor-x-gradient-shift 5s linear infinite;
+}
+
+/* Slowly rotating dashed ring (boot spinner). */
+.ax-spinner-ring {
+  border: 2px solid rgba(59, 130, 246, 0.25);
+  border-top-color: #22d3ee;
+  border-radius: 999px;
+  animation: editor-x-spin-slow 1.1s linear infinite;
+}
+
+/* Pulsing status dot with an expanding ring. */
+.ax-status-dot {
+  position: relative;
+}
+
+.ax-status-dot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  animation: editor-x-ring 1.6s ease-out infinite;
+}
+
+/* Sheen sweep on hover for primary buttons. */
+.ax-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.ax-sheen::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgba(255, 255, 255, 0.28),
+    transparent
+  );
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.ax-sheen:hover::after {
+  animation: editor-x-sheen 0.7s ease;
+}
+
+/* Skeleton shimmer loader. */
+.ax-shimmer {
+  background: linear-gradient(
+    90deg,
+    #111827 0%,
+    #1f2937 40%,
+    #374151 50%,
+    #1f2937 60%,
+    #111827 100%
+  );
+  background-size: 800px 100%;
+  animation: editor-x-shimmer 1.4s linear infinite;
+}
+
+/* Floating element. */
+.ax-float {
+  animation: editor-x-float 3.5s ease-in-out infinite;
+}
+
+/* Terminal-style blinking caret. */
+.ax-caret {
+  border-right: 2px solid rgba(34, 211, 238, 0.9);
+  animation: editor-x-blink 1s step-end infinite;
+}
+
+/* CRT scanline sweep over the boot screen. */
+.ax-scanline::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(34, 211, 238, 0.05) 45%,
+    rgba(34, 211, 238, 0.12) 50%,
+    rgba(34, 211, 238, 0.05) 55%,
+    transparent
+  );
+  animation: editor-x-scanline 3.2s linear infinite;
+  pointer-events: none;
+}
+
+/* Toast entrance. */
+.ax-toast {
+  animation: editor-x-toast-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Glow on hover for interactive chrome. */
+.ax-glow-hover {
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.ax-glow-hover:hover {
+  box-shadow:
+    0 0 14px rgba(59, 130, 246, 0.45),
+    0 0 28px rgba(34, 211, 238, 0.18);
+}
+
+/* Subtle lift on hover for cards / buttons. */
+.ax-lift {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease;
+}
+
+.ax-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* Active press feedback. */
+.ax-press:active {
+  transform: scale(0.97);
+}
+
+/* Header logo breathing glow. */
+.ax-logo-glow {
+  filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.55));
+  animation: editor-x-glow 3s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

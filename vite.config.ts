@@ -9,6 +9,9 @@ export default defineConfig({
     port: 5173,
     strictPort: false,
 
+    /* Allow the Arena preview host (and localhost) through Vite's host check. */
+    allowedHosts: true,
+
     headers: {
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'require-corp',
