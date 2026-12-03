@@ -43,6 +43,14 @@ export function setTerminalInstance(terminal: Terminal): void {
 }
 
 /**
+ * Drop the registered XTerm instance (used on unmount so later
+ * writes never target a disposed terminal).
+ */
+export function clearTerminalInstance(): void {
+  terminalInstance = null;
+}
+
+/**
  * Return the currently registered XTerm instance.
  */
 export function getTerminalInstance(): Terminal | null {

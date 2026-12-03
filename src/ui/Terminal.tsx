@@ -6,11 +6,13 @@ import React, {
 } from 'react';
 import { Terminal as XTerm } from 'xterm';
 import { FitAddon } from 'xterm-addon-fit';
+import { SearchAddon } from 'xterm-addon-search';
 import { WebLinksAddon } from 'xterm-addon-web-links';
 import 'xterm/css/xterm.css';
 import {
   ArrowDown,
   ChevronDown,
+  ChevronUp,
   StopCircle as CircleStop,
   Copy,
   Eraser,
@@ -18,16 +20,18 @@ import {
   Minimize2,
   Play,
   RefreshCw,
+  Search,
   Terminal as TerminalIcon,
   Trash2,
   X,
 } from 'lucide-react';
 
-import { useStore } from '../store/useStore';
+import { useStore, type FileTreeNode } from '../store/useStore';
 import {
   analyzeSmartPaste,
   canCommitSmartPaste,
   commitSmartPasteProject,
+  createFile,
   findSmartPasteConflicts,
   formatSmartPasteSummary,
   getSmartPastePreview,
@@ -36,6 +40,7 @@ import {
 } from '../webcontainer/fileOperations';
 import {
   clearTerminal as clearManagedTerminal,
+  clearTerminalInstance,
   getProcess,
   interruptProcess,
   killProcess,
@@ -43,11 +48,124 @@ import {
   setTerminalInstance,
   writeToProcess,
 } from '../webcontainer/terminalManager';
+import { readFile } from '../webcontainer/webcontainer';
+import { buildFileTree } from '../webcontainer/fileWatcher';
 
 const INTERACTIVE_SHELL_ID =
   'editor-x-interactive-shell';
 
-const TERMINAL_SCROLLBACK = 10000;
+/*
+ * 100,000 lines of scrollback so a full 100k-line paste remains
+ * readable after it streams through the shell.
+ */
+const TERMINAL_SCROLLBACK = 100_000;
+
+/*
+ * Paste engine tuning.
+ *
+ * Chunks are written on line boundaries (with a surrogate-pair guard)
+ * so the shell's stdin never receives half a character, and the UI
+ * yields to the browser between chunks so a multi-megabyte paste
+ * never freezes the page.
+ */
+const PASTE_CHUNK_SIZE = 16 * 1024;
+
+/* Dialog thresholds: huge pastes, or multi-line pastes the shell would
+ * execute line-by-line because it has not enabled bracketed paste. */
+const PASTE_DIALOG_LINE_THRESHOLD = 50;
+
+const PASTE_LARGE_LINE_THRESHOLD = 1000;
+
+const PASTE_BYTE_THRESHOLD = 256 * 1024;
+
+const countLines = (text: string): number => {
+  if (!text) {
+    return 0;
+  }
+
+  let lines = 1;
+
+  for (let index = 0; index < text.length; index += 1) {
+    if (text.charCodeAt(index) === 10) {
+      lines += 1;
+    }
+  }
+
+  return lines;
+};
+
+const byteLengthOf = (text: string): number =>
+  new TextEncoder().encode(text).byteLength;
+
+const formatBytes = (bytes: number): string => {
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+/*
+ * Cheap language sniffing so "save paste as file" produces a useful
+ * extension instead of always .txt.
+ */
+const guessPasteExtension = (text: string): string => {
+  const head = text.trimStart().slice(0, 500);
+
+  if (head.startsWith('{') || head.startsWith('[')) {
+    return 'json';
+  }
+
+  if (/^<!doctype html|^<html[\s>]/i.test(head)) {
+    return 'html';
+  }
+
+  if (/^<\?xml/.test(head)) {
+    return 'xml';
+  }
+
+  if (
+    /(^|\n)\s*(import\s+.*from|export\s+(default\s+)?|const\s|let\s|var\s|function\s|class\s|=>)/.test(
+      head,
+    ) ||
+    /\binterface\s+\w+\s*\{/.test(head)
+  ) {
+    return /\binterface\s+\w+\s*\{|:\s*(string|number|boolean)\b/.test(head)
+      ? 'ts'
+      : 'js';
+  }
+
+  if (/[.#][a-zA-Z][\w-]*\s*(,[^{}]*)?\{[^}]*:[^}]*;/.test(head)) {
+    return 'css';
+  }
+
+  if (/^#{1,3}\s+\S/.test(head)) {
+    return 'md';
+  }
+
+  return 'txt';
+};
+
+const sortFileNodes = (
+  nodes: FileTreeNode[],
+): FileTreeNode[] =>
+  [...nodes]
+    .sort((left, right) => {
+      if (left.type !== right.type) {
+        return left.type === 'directory' ? -1 : 1;
+      }
+
+      return left.name.localeCompare(right.name);
+    })
+    .map((node) =>
+      node.children
+        ? { ...node, children: sortFileNodes(node.children) }
+        : node,
+    );
 
 const TERMINAL_FONT_SIZE = 14;
 
@@ -95,6 +213,20 @@ const isModifierOnlyInput = (
   data === '\u001b[O' ||
   data === '\u001b[Z';
 
+interface PasteProgress {
+  sentLines: number;
+  totalLines: number;
+  sentBytes: number;
+  totalBytes: number;
+}
+
+interface PendingLargePaste {
+  text: string;
+  lines: number;
+  bytes: number;
+  bracketed: boolean;
+}
+
 export const Terminal: React.FC = () => {
   const terminalRef =
     useRef<HTMLDivElement>(null);
@@ -139,7 +271,14 @@ export const Terminal: React.FC = () => {
   const lastInputTimeRef =
     useRef(0);
 
-  const { clearTerminal } =
+  /* Guards against overlapping paste streams and allows cancellation. */
+  const pasteStreamActiveRef =
+    useRef(false);
+
+  const pasteCancelRef =
+    useRef(false);
+
+  const { clearTerminal, setFileTree, openFile } =
     useStore();
 
   const [shellStatus, setShellStatus] =
@@ -168,6 +307,41 @@ export const Terminal: React.FC = () => {
 
   const [isSmartPasteBusy, setIsSmartPasteBusy] =
     useState(false);
+
+  /*
+   * SUPER terminal paste state.
+   *
+   * `pasteProgress` streams a live progress readout while a huge
+   * paste drains into the shell, and `pendingLargePaste` holds a
+   * paste that needs a user decision (stream vs. save as file).
+   */
+  const [pasteProgress, setPasteProgress] =
+    useState<PasteProgress | null>(null);
+
+  const [pendingLargePaste, setPendingLargePaste] =
+    useState<PendingLargePaste | null>(null);
+
+  const [isSavingPaste, setIsSavingPaste] =
+    useState(false);
+
+  /* Ctrl+F search inside the terminal scrollback. */
+  const [isSearchOpen, setIsSearchOpen] =
+    useState(false);
+
+  const [searchQuery, setSearchQuery] =
+    useState('');
+
+  const [searchMatchCount, setSearchMatchCount] =
+    useState(0);
+
+  const [searchMatchIndex, setSearchMatchIndex] =
+    useState(0);
+
+  const searchAddonRef =
+    useRef<SearchAddon | null>(null);
+
+  const searchInputRef =
+    useRef<HTMLInputElement | null>(null);
 
   const [stats, setStats] =
     useState<TerminalStats>({
@@ -264,7 +438,7 @@ export const Terminal: React.FC = () => {
   );
 
   const updateStatsForInput =
-    useCallback((data: string) => {
+    useCallback((data: string, countCommand = true) => {
       if (isModifierOnlyInput(data)) {
         return;
       }
@@ -278,8 +452,9 @@ export const Terminal: React.FC = () => {
         ...previous,
         commandsSent:
           previous.commandsSent +
+          (countCommand &&
           (data.includes('\r') ||
-          data.includes('\n')
+          data.includes('\n'))
             ? 1
             : 0),
         bytesWritten:
@@ -520,13 +695,15 @@ export const Terminal: React.FC = () => {
 
   const sendInput =
     useCallback(
-      (data: string): Promise<void> => {
+      (data: string, options?: { countCommand?: boolean }): Promise<void> => {
         if (
           disposedRef.current ||
           !data
         ) {
           return Promise.resolve();
         }
+
+        const countCommand = options?.countCommand ?? true;
 
         /*
          * IMPORTANT: do not start an independent async write for every
@@ -601,7 +778,10 @@ export const Terminal: React.FC = () => {
                 return;
               }
 
-              updateStatsForInput(data);
+              updateStatsForInput(
+                data,
+                countCommand,
+              );
             },
           );
 
@@ -794,6 +974,288 @@ export const Terminal: React.FC = () => {
       writeRaw,
     ]);
 
+  /*
+   * SUPER terminal paste engine.
+   *
+   * Writes the payload to the shell in ~16 KB line-boundary chunks so a
+   * 100k-line paste never freezes the page, never splits a surrogate
+   * pair, and stays cancellable. When the shell has enabled bracketed
+   * paste (mode 2004) the payload is wrapped in ESC[200~…ESC[201~ so
+   * newlines insert text instead of executing it — matching xterm's own
+   * paste pipeline. ESC bytes are stripped while bracketing so a crafted
+   * clipboard cannot forge the end marker.
+   */
+  const streamPasteToShell = useCallback(
+    async (
+      rawText: string,
+      options: { bracketed: boolean },
+    ): Promise<void> => {
+      if (
+        disposedRef.current ||
+        !rawText
+      ) {
+        return;
+      }
+
+      if (pasteStreamActiveRef.current) {
+        showNotice(
+          'info',
+          'Another paste is still streaming — wait for it to finish.',
+        );
+        return;
+      }
+
+      pasteStreamActiveRef.current = true;
+      pasteCancelRef.current = false;
+
+      try {
+        /*
+         * Preserve the LF newline convention the shell already accepts
+         * in this app (CRLF is normalised first).
+         */
+        let payload = rawText.replace(/\r\n/g, '\n');
+
+        if (options.bracketed) {
+          payload = payload.replace(/\x1b/g, '');
+          payload = `\x1b[200~${payload}\x1b[201~`;
+        }
+
+        const totalBytes = byteLengthOf(payload);
+        const totalLines = countLines(rawText);
+        const startedAt = performance.now();
+
+        /* Chunk on line boundaries; never split a surrogate pair. */
+        const chunks: string[] = [];
+        let offset = 0;
+
+        while (offset < payload.length) {
+          let end = Math.min(
+            offset + PASTE_CHUNK_SIZE,
+            payload.length,
+          );
+
+          if (end < payload.length) {
+            const breakAt = Math.max(
+              payload.lastIndexOf('\n', end - 1),
+              payload.lastIndexOf('\r', end - 1),
+            );
+
+            if (breakAt > offset) {
+              end = breakAt + 1;
+            } else {
+              const tail = payload.charCodeAt(end - 1);
+
+              if (
+                tail >= 0xd800 &&
+                tail <= 0xdbff
+              ) {
+                end -= 1;
+              }
+            }
+          }
+
+          if (end <= offset) {
+            end = Math.min(
+              offset + 1,
+              payload.length,
+            );
+          }
+
+          chunks.push(
+            payload.slice(offset, end),
+          );
+          offset = end;
+        }
+
+        const showProgressUi = chunks.length > 1;
+        let sentBytes = 0;
+        let sentLines = 0;
+        let lastProgressAt = 0;
+        let cancelled = false;
+
+        if (showProgressUi) {
+          setPasteProgress({
+            sentLines: 0,
+            totalLines,
+            sentBytes: 0,
+            totalBytes,
+          });
+        }
+
+        for (
+          let index = 0;
+          index < chunks.length;
+          index += 1
+        ) {
+          if (
+            disposedRef.current ||
+            pasteCancelRef.current
+          ) {
+            cancelled = true;
+            break;
+          }
+
+          const chunk = chunks[index];
+
+          await sendInput(chunk, {
+            countCommand: false,
+          });
+
+          sentBytes += byteLengthOf(chunk);
+          sentLines +=
+            chunk.match(/\n/g)?.length ?? 0;
+
+          const now = performance.now();
+
+          if (
+            showProgressUi &&
+            (index === chunks.length - 1 ||
+              now - lastProgressAt > 80)
+          ) {
+            lastProgressAt = now;
+
+            setPasteProgress({
+              sentLines: Math.min(
+                sentLines,
+                totalLines,
+              ),
+              totalLines,
+              sentBytes,
+              totalBytes,
+            });
+          }
+
+          if (
+            index < chunks.length - 1
+          ) {
+            /* Yield so the UI stays responsive mid-paste. */
+            await new Promise<void>(
+              (resolve) => {
+                window.setTimeout(resolve, 0);
+              },
+            );
+          }
+        }
+
+        const durationSeconds =
+          (performance.now() - startedAt) /
+          1000;
+
+        if (cancelled) {
+          /*
+           * A cancelled bracketed paste must still emit the end marker,
+           * otherwise the shell keeps treating typed input as pasted text.
+           */
+          if (options.bracketed) {
+            await sendInput('\x1b[201~', {
+              countCommand: false,
+            });
+          }
+
+          showNotice(
+            'info',
+            `Paste cancelled after ${sentLines.toLocaleString()} lines (${formatBytes(sentBytes)}).`,
+          );
+        } else if (showProgressUi) {
+          const throughput =
+            sentBytes /
+            1024 /
+            1024 /
+            Math.max(durationSeconds, 0.001);
+
+          showNotice(
+            'success',
+            `Pasted ${totalLines.toLocaleString()} lines (${formatBytes(totalBytes)}) in ${durationSeconds.toFixed(1)}s — ${throughput.toFixed(1)} MB/s`,
+          );
+        }
+      } finally {
+        setPasteProgress(null);
+        pasteStreamActiveRef.current =
+          false;
+        pasteCancelRef.current = false;
+      }
+    },
+    [sendInput, showNotice],
+  );
+
+  /*
+   * Save a large paste straight into the workspace as a real file and
+   * open it in the editor — the sensible default for pasting code.
+   */
+  const savePasteAsFile = useCallback(
+    async (): Promise<void> => {
+      const pending = pendingLargePaste;
+
+      if (!pending || isSavingPaste) {
+        return;
+      }
+
+      setIsSavingPaste(true);
+
+      try {
+        const extension =
+          guessPasteExtension(pending.text);
+
+        let path = `pasted.${extension}`;
+        let index = 2;
+
+        /*
+         * Pick a free filename so repeated pastes never clobber an
+         * earlier one.
+         */
+        while (index < 1000) {
+          try {
+            await readFile(path);
+            path = `pasted-${index}.${extension}`;
+            index += 1;
+          } catch {
+            break;
+          }
+        }
+
+        await createFile(
+          path,
+          pending.text,
+        );
+
+        const tree =
+          await buildFileTree();
+
+        setFileTree(
+          sortFileNodes(tree),
+        );
+
+        openFile(path, pending.text);
+
+        setPendingLargePaste(null);
+
+        showNotice(
+          'success',
+          `Saved ${pending.lines.toLocaleString()} lines to ${path} and opened it in the editor.`,
+        );
+      } catch (error) {
+        const message =
+          error instanceof Error
+            ? error.message
+            : String(error);
+
+        showNotice(
+          'error',
+          `Could not save paste: ${message}`,
+        );
+      } finally {
+        setIsSavingPaste(false);
+      }
+    },
+    [
+      isSavingPaste,
+      openFile,
+      pendingLargePaste,
+      setFileTree,
+      showNotice,
+    ],
+  );
+
   const processPastedText =
     useCallback(
       async (text: string): Promise<void> => {
@@ -810,17 +1272,47 @@ export const Terminal: React.FC = () => {
           return;
         }
 
+        const lines = countLines(text);
+        const bytes = byteLengthOf(text);
+        const bracketed =
+          xtermRef.current?.modes
+            .bracketedPasteMode ?? false;
+
+        const isHuge =
+          lines >=
+            PASTE_LARGE_LINE_THRESHOLD ||
+          bytes >= PASTE_BYTE_THRESHOLD;
+
+        const needsDecision =
+          isHuge ||
+          (!bracketed &&
+            lines >=
+              PASTE_DIALOG_LINE_THRESHOLD);
+
         /*
-         * Ordinary text/code is real terminal input. Forward it directly
-         * to the persistent shell so multiline and large pastes are not
-         * dependent on xterm's internal clipboard implementation.
+         * Huge pastes (e.g. 100k lines) and risky multi-line pastes get
+         * an explicit choice: stream into the shell with live progress,
+         * or land the text in a file where code belongs. Small pastes
+         * stream straight through — no friction.
          */
-        await sendInput(text);
+        if (needsDecision) {
+          setPendingLargePaste({
+            text,
+            lines,
+            bytes,
+            bracketed,
+          });
+          return;
+        }
+
+        await streamPasteToShell(text, {
+          bracketed,
+        });
       },
       [
         isSmartPasteBusy,
         prepareSmartPastePreview,
-        sendInput,
+        streamPasteToShell,
       ],
     );
 
@@ -1121,6 +1613,92 @@ export const Terminal: React.FC = () => {
       );
     }, [fitTerminal]);
 
+  /* ------------------------------------------------------------------ */
+  /* In-terminal search (Ctrl+F)                                         */
+  /* ------------------------------------------------------------------ */
+
+  const runSearch = useCallback(
+    (term: string, direction: 'next' | 'previous' = 'next'): void => {
+      const addon = searchAddonRef.current;
+
+      if (!addon) {
+        return;
+      }
+
+      if (!term) {
+        addon.clearDecorations();
+        setSearchMatchCount(0);
+        setSearchMatchIndex(0);
+        return;
+      }
+
+      const options = {
+        caseSensitive: false,
+        incremental: true,
+        decorations: {
+          matchBackground: '#3a5a8c',
+          matchBorder: '#5a8acc',
+          matchOverviewRuler: '#5a8acc',
+          activeMatchBackground: '#b58a2a',
+          activeMatchBorder: '#e0b040',
+          activeMatchColorOverviewRuler: '#e0b040',
+        },
+      };
+
+      if (direction === 'next') {
+        addon.findNext(term, options);
+      } else {
+        addon.findPrevious(term, {
+          ...options,
+          incremental: false,
+        });
+      }
+    },
+    [],
+  );
+
+  const closeSearch = useCallback(() => {
+    searchAddonRef.current?.clearDecorations();
+    setIsSearchOpen(false);
+    setSearchQuery('');
+    setSearchMatchCount(0);
+    setSearchMatchIndex(0);
+    xtermRef.current?.focus();
+  }, []);
+
+  /* Live match counter while the search bar is open. */
+  useEffect(() => {
+    const addon = searchAddonRef.current;
+
+    if (!isSearchOpen || !addon) {
+      return;
+    }
+
+    const subscription =
+      addon.onDidChangeResults((results) => {
+        setSearchMatchCount(results.resultCount);
+        setSearchMatchIndex(
+          results.resultIndex >= 0
+            ? results.resultIndex
+            : 0,
+        );
+      });
+
+    return () => {
+      subscription.dispose();
+    };
+  }, [isSearchOpen]);
+
+  /* Focus the search input whenever the bar opens. */
+  useEffect(() => {
+    if (isSearchOpen) {
+      window.setTimeout(() => {
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      }, 0);
+    }
+  }, [isSearchOpen]);
+
   const getStatusLabel =
     (): string => {
       switch (shellStatus) {
@@ -1242,6 +1820,9 @@ export const Terminal: React.FC = () => {
     const webLinksAddon =
       new WebLinksAddon();
 
+    const searchAddon =
+      new SearchAddon();
+
     xterm.loadAddon(
       fitAddon,
     );
@@ -1249,6 +1830,13 @@ export const Terminal: React.FC = () => {
     xterm.loadAddon(
       webLinksAddon,
     );
+
+    xterm.loadAddon(
+      searchAddon,
+    );
+
+    searchAddonRef.current =
+      searchAddon;
 
     xterm.open(
       terminalRef.current,
@@ -1406,6 +1994,24 @@ export const Terminal: React.FC = () => {
             return false;
           }
 
+          /*
+           * Ctrl/Cmd+F opens the in-terminal search bar.
+           */
+          if (
+            (event.ctrlKey ||
+              event.metaKey) &&
+            !event.altKey &&
+            !event.shiftKey &&
+            event.key.toLowerCase() ===
+              'f'
+          ) {
+            event.preventDefault();
+
+            setIsSearchOpen(true);
+
+            return false;
+          }
+
           return true;
         },
       );
@@ -1430,7 +2036,7 @@ export const Terminal: React.FC = () => {
       );
 
       xterm.writeln(
-        '\x1b[90m10,000-line scrollback · Interactive jsh\x1b[0m',
+        '\x1b[90m100,000-line scrollback · Ctrl+F search · Interactive jsh\x1b[0m',
       );
 
       xterm.writeln('');
@@ -1570,9 +2176,12 @@ export const Terminal: React.FC = () => {
       inputWriteChainRef.current =
         Promise.resolve();
 
-      setTerminalInstance(
-        xterm,
-      );
+      /*
+       * Drop the registered instance BEFORE disposing it — re-registering
+       * a terminal that is about to be disposed left writeToTerminal
+       * targeting a dead xterm after unmount/remount.
+       */
+      clearTerminalInstance();
 
       xterm.dispose();
 
@@ -1580,6 +2189,9 @@ export const Terminal: React.FC = () => {
         null;
 
       fitAddonRef.current =
+        null;
+
+      searchAddonRef.current =
         null;
     };
   }, [
@@ -1730,6 +2342,25 @@ export const Terminal: React.FC = () => {
             />
           </button>
 
+          {/* Search */}
+          <button
+            type="button"
+            onClick={() => {
+              setIsSearchOpen((open) => !open);
+            }}
+            className="
+              rounded p-1.5
+              text-gray-500
+              transition-colors
+              hover:bg-gray-800
+              hover:text-gray-200
+            "
+            title="Search terminal (Ctrl+F)"
+            aria-label="Search terminal"
+          >
+            <Search size={14} />
+          </button>
+
           {/* Copy */}
           <button
             type="button"
@@ -1864,13 +2495,366 @@ export const Terminal: React.FC = () => {
       />
 
       {/* ================================================================ */}
+      {/* Search bar (Ctrl+F)                                               */}
+      {/* ================================================================ */}
+
+      {isSearchOpen && (
+        <div
+          className="
+            absolute
+            right-2
+            top-11
+            z-30
+            flex
+            items-center
+            gap-1
+            rounded-md
+            border
+            border-gray-700
+            bg-gray-900/95
+            px-2
+            py-1.5
+            shadow-xl
+            backdrop-blur
+          "
+        >
+          <Search
+            size={12}
+            className="shrink-0 text-gray-500"
+          />
+
+          <input
+            ref={searchInputRef}
+            type="text"
+            value={searchQuery}
+            onChange={(event) => {
+              const value = event.target.value;
+              setSearchQuery(value);
+              runSearch(value, 'next');
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.preventDefault();
+                closeSearch();
+                return;
+              }
+
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                runSearch(
+                  searchQuery,
+                  event.shiftKey
+                    ? 'previous'
+                    : 'next',
+                );
+              }
+            }}
+            placeholder="Find in terminal…"
+            className="
+              w-40
+              bg-transparent
+              text-xs
+              text-gray-200
+              outline-none
+              placeholder:text-gray-600
+              sm:w-56
+            "
+          />
+
+          <span className="min-w-[3rem] text-center text-[10px] tabular-nums text-gray-500">
+            {searchQuery && searchMatchCount > 0
+              ? `${searchMatchIndex + 1}/${searchMatchCount}`
+              : searchQuery
+                ? '0/0'
+                : ''}
+          </span>
+
+          <button
+            type="button"
+            onClick={() => {
+              runSearch(searchQuery, 'previous');
+            }}
+            className="rounded p-1 text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-200"
+            aria-label="Previous match"
+            title="Previous match (Shift+Enter)"
+          >
+            <ChevronUp size={12} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              runSearch(searchQuery, 'next');
+            }}
+            className="rounded p-1 text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-200"
+            aria-label="Next match"
+            title="Next match (Enter)"
+          >
+            <ChevronDown size={12} />
+          </button>
+
+          <button
+            type="button"
+            onClick={closeSearch}
+            className="rounded p-1 text-gray-500 transition-colors hover:bg-gray-800 hover:text-gray-200"
+            aria-label="Close search"
+            title="Close search (Escape)"
+          >
+            <X size={12} />
+          </button>
+        </div>
+      )}
+
+      {/* ================================================================ */}
+      {/* Paste progress bar                                                */}
+      {/* ================================================================ */}
+
+      {pasteProgress && (
+        <div
+          className="
+            absolute
+            inset-x-0
+            bottom-14
+            z-30
+            px-4
+          "
+          role="status"
+          aria-live="polite"
+        >
+          <div className="rounded-lg border border-cyan-500/30 bg-gray-950/95 px-3 py-2 shadow-2xl">
+            <div className="mb-1.5 flex items-center justify-between text-[10px] text-gray-400">
+              <span className="text-cyan-300">
+                Streaming paste to shell…
+              </span>
+
+              <span className="tabular-nums">
+                {pasteProgress.sentLines.toLocaleString()} /{' '}
+                {pasteProgress.totalLines.toLocaleString()} lines ·{' '}
+                {formatBytes(pasteProgress.sentBytes)} /{' '}
+                {formatBytes(pasteProgress.totalBytes)}
+              </span>
+            </div>
+
+            <div className="h-1.5 overflow-hidden rounded-full bg-gray-800">
+              <div
+                className="
+                  h-full
+                  rounded-full
+                  bg-gradient-to-r
+                  from-cyan-500
+                  to-blue-500
+                  transition-all
+                  duration-150
+                "
+                style={{
+                  width: `${
+                    pasteProgress.totalBytes > 0
+                      ? Math.min(
+                          100,
+                          (pasteProgress.sentBytes /
+                            pasteProgress.totalBytes) *
+                            100,
+                        )
+                      : 0
+                  }%`,
+                }}
+              />
+            </div>
+
+            <div className="mt-1.5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  pasteCancelRef.current = true;
+                }}
+                className="
+                  rounded
+                  px-2
+                  py-0.5
+                  text-[10px]
+                  text-gray-500
+                  transition-colors
+                  hover:bg-gray-800
+                  hover:text-red-400
+                "
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================ */}
+      {/* Large paste decision dialog                                       */}
+      {/* ================================================================ */}
+
+      {pendingLargePaste && (
+        <div
+          className="
+            absolute
+            inset-0
+            z-40
+            flex
+            items-center
+            justify-center
+            bg-black/70
+            p-4
+          "
+          role="dialog"
+          aria-modal="true"
+          aria-label="Large paste options"
+        >
+          <div
+            className="
+              w-full
+              max-w-md
+              rounded-xl
+              border
+              border-gray-700
+              bg-gray-900
+              p-5
+              shadow-2xl
+            "
+          >
+            <div className="mb-1 flex items-center gap-2">
+              <ArrowDown
+                size={16}
+                className="text-cyan-400"
+              />
+              <h3 className="text-sm font-semibold text-gray-100">
+                Large paste detected
+              </h3>
+            </div>
+
+            <p className="mb-3 text-xs leading-relaxed text-gray-400">
+              <span className="font-semibold text-gray-200">
+                {pendingLargePaste.lines.toLocaleString()} lines
+              </span>{' '}
+              ·{' '}
+              <span className="font-semibold text-gray-200">
+                {formatBytes(pendingLargePaste.bytes)}
+              </span>
+              {!pendingLargePaste.bracketed && (
+                <>
+                  {' '}
+                  — this shell has{' '}
+                  <span className="text-amber-300">
+                    bracketed paste off
+                  </span>
+                  , so streaming it would run every line as a
+                  command.
+                </>
+              )}
+              {pendingLargePaste.bracketed && (
+                <>
+                  {' '}
+                  — the shell accepts{' '}
+                  <span className="text-emerald-300">
+                    bracketed paste
+                  </span>
+                  , so streaming inserts the text safely.
+                </>
+              )}
+            </p>
+
+            <div className="mb-4 rounded-lg border border-gray-800 bg-gray-950 p-2.5">
+              <div className="mb-1 text-[10px] uppercase tracking-wide text-gray-600">
+                Preview
+              </div>
+              <pre className="max-h-32 overflow-hidden whitespace-pre-wrap break-all text-[10px] leading-relaxed text-gray-500">
+                {pendingLargePaste.text.slice(0, 400)}
+                {pendingLargePaste.text.length > 400
+                  ? '\n…'
+                  : ''}
+              </pre>
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row-reverse">
+              <button
+                type="button"
+                onClick={() => {
+                  const pending = pendingLargePaste;
+                  setPendingLargePaste(null);
+                  void streamPasteToShell(pending.text, {
+                    bracketed: pending.bracketed,
+                  });
+                }}
+                className="
+                  flex-1
+                  rounded-lg
+                  bg-cyan-600
+                  px-3
+                  py-2
+                  text-xs
+                  font-semibold
+                  text-white
+                  transition-colors
+                  hover:bg-cyan-500
+                "
+              >
+                Stream into terminal
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  void savePasteAsFile();
+                }}
+                disabled={isSavingPaste}
+                className="
+                  flex-1
+                  rounded-lg
+                  border
+                  border-gray-600
+                  px-3
+                  py-2
+                  text-xs
+                  font-semibold
+                  text-gray-200
+                  transition-colors
+                  hover:border-gray-500
+                  hover:bg-gray-800
+                  disabled:cursor-wait
+                  disabled:opacity-60
+                "
+              >
+                {isSavingPaste
+                  ? 'Saving…'
+                  : 'Save as file + open'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingLargePaste(null);
+                }}
+                className="
+                  rounded-lg
+                  px-3
+                  py-2
+                  text-xs
+                  text-gray-500
+                  transition-colors
+                  hover:bg-gray-800
+                  hover:text-gray-300
+                "
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================ */}
       {/* Runtime Statistics                                                */}
       {/* ================================================================ */}
 
       <div className="flex h-6 shrink-0 items-center justify-between border-t border-gray-900 bg-gray-950 px-3 text-[10px] text-gray-700">
         <div className="flex items-center gap-3">
           <span>
-            Scrollback: 10k
+            Scrollback: 100k
           </span>
 
           <span className="hidden sm:inline">
@@ -1882,10 +2866,23 @@ export const Terminal: React.FC = () => {
             {stats.bytesWritten.toLocaleString()}{' '}
             bytes
           </span>
+
+          {pasteProgress && (
+            <span className="text-cyan-400/80">
+              Pasting{' '}
+              {pasteProgress.sentLines.toLocaleString()}
+              /
+              {pasteProgress.totalLines.toLocaleString()}{' '}
+              lines (
+              {formatBytes(pasteProgress.sentBytes)}/
+              {formatBytes(pasteProgress.totalBytes)})
+            </span>
+          )}
         </div>
 
         <span className="hidden sm:inline">
-          F5 restart · Ctrl+C interrupt
+          F5 restart · Ctrl+C interrupt · Ctrl+F
+          search
         </span>
       </div>
 

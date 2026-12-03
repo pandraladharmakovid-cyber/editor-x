@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="120" viewBox="0 0 900 120" role="img" aria-label="Animated stats bar">
+  <style>
+    .card { fill: #0b1224; stroke: #1f2937; rx: 12; }
+    .num { font: 700 30px ui-sans-serif, system-ui, sans-serif; fill: #e5e7eb; }
+    .lab { font: 500 12px ui-sans-serif, system-ui, sans-serif; fill: #6b7280; letter-spacing: 1.5px; }
+  </style>
+  <defs>
+    <linearGradient id="n1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee"><animate attributeName="stop-color" values="#22d3ee;#3b82f6;#22d3ee" dur="4s" repeatCount="indefinite"/></stop>
+      <stop offset="1" stop-color="#3b82f6"><animate attributeName="stop-color" values="#3b82f6;#22d3ee;#3b82f6" dur="4s" repeatCount="indefinite"/></stop>
+    </linearGradient>
+    <linearGradient id="n2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a855f7"><animate attributeName="stop-color" values="#a855f7;#ec4899;#a855f7" dur="5s" repeatCount="indefinite"/></stop>
+      <stop offset="1" stop-color="#ec4899"><animate attributeName="stop-color" values="#ec4899;#a855f7;#ec4899" dur="5s" repeatCount="indefinite"/></stop>
+    </linearGradient>
+    <linearGradient id="n3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22c55e"><animate attributeName="stop-color" values="#22c55e;#eab308;#22c55e" dur="4.5s" repeatCount="indefinite"/></stop>
+      <stop offset="1" stop-color="#eab308"><animate attributeName="stop-color" values="#eab308;#22c55e;#eab308" dur="4.5s" repeatCount="indefinite"/></stop>
+    </linearGradient>
+    <linearGradient id="n4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f59e0b"><animate attributeName="stop-color" values="#f59e0b;#ef4444;#f59e0b" dur="6s" repeatCount="indefinite"/></stop>
+      <stop offset="1" stop-color="#ef4444"><animate attributeName="stop-color" values="#ef4444;#f59e0b;#ef4444" dur="6s" repeatCount="indefinite"/></stop>
+    </linearGradient>
+  </defs>
+
+  <g>
+    <rect class="card" x="2" y="10" width="215" height="100" rx="12"/>
+    <text class="num" x="110" y="55" text-anchor="middle" fill="url(#n1)">100,000</text>
+    <text class="lab" x="110" y="82" text-anchor="middle">LINES OF SCROLLBACK</text>
+  </g>
+  <g>
+    <rect class="card" x="229" y="10" width="215" height="100" rx="12"/>
+    <text class="num" x="337" y="55" text-anchor="middle" fill="url(#n2)">&lt; 1s</text>
+    <text class="lab" x="337" y="82" text-anchor="middle">100K-LINE PASTE</text>
+  </g>
+  <g>
+    <rect class="card" x="456" y="10" width="215" height="100" rx="12"/>
+    <text class="num" x="564" y="55" text-anchor="middle" fill="url(#n3)">Ctrl+F</text>
+    <text class="lab" x="564" y="82" text-anchor="middle">TERMINAL SEARCH</text>
+  </g>
+  <g>
+    <rect class="card" x="683" y="10" width="215" height="100" rx="12"/>
+    <text class="num" x="791" y="55" text-anchor="middle" fill="url(#n4)">100%</text>
+    <text class="lab" x="791" y="82" text-anchor="middle">IN-BROWSER NODE</text>
+  </g>
+</svg>

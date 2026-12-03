@@ -9,6 +9,9 @@ import MonacoEditor, {
   type BeforeMount,
   type OnMount,
 } from '@monaco-editor/react';
+
+/* Bundle Monaco locally — see monacoSetup.ts for details. */
+import './monacoSetup';
 import {
   Check,
   Code2,
@@ -36,13 +39,202 @@ type EditorInstance = {
     lineNumber: number;
     column: number;
   } | null;
+  setPosition: (position: {
+    lineNumber: number;
+    column: number;
+  }) => void;
+  executeEdits: (
+    source: string,
+    edits: Array<{
+      range: {
+        startLineNumber: number;
+        startColumn: number;
+        endLineNumber: number;
+        endColumn: number;
+      };
+      text: string;
+      forceMoveMarkers?: boolean;
+    }>,
+  ) => void;
   addAction: (action: {
     id: string;
     label: string;
     keybindings?: number[];
     run: () => void;
   }) => void;
+  onDidChangeCursorPosition: (listener: (event: {
+    position: { lineNumber: number; column: number };
+  }) => void) => { dispose: () => void };
 };
+
+/* ------------------------------------------------------------------ */
+/* Web-development snippet library (inserted at the cursor)            */
+/* ------------------------------------------------------------------ */
+
+interface WebSnippet {
+  id: string;
+  label: string;
+  category: 'HTML' | 'CSS' | 'JS' | 'React' | 'Node';
+  description: string;
+  code: string;
+}
+
+const WEB_SNIPPETS: WebSnippet[] = [
+  {
+    id: 'html5-boilerplate',
+    label: 'HTML5 boilerplate',
+    category: 'HTML',
+    description: 'Full page skeleton with meta tags',
+    code: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Document</title>
+</head>
+<body>
+  |
+</body>
+</html>`,
+  },
+  {
+    id: 'html-link-script',
+    label: 'CSS + JS includes',
+    category: 'HTML',
+    description: 'Link stylesheet and script tags',
+    code: `<link rel="stylesheet" href="styles.css" />
+<script src="app.js" defer></script>`,
+  },
+  {
+    id: 'css-reset-flex',
+    label: 'Flexbox centering',
+    category: 'CSS',
+    description: 'Perfectly centered flex container',
+    code: `.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}`,
+  },
+  {
+    id: 'css-grid',
+    label: 'Responsive grid',
+    category: 'CSS',
+    description: 'Auto-fit minmax responsive grid',
+    code: `.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+}`,
+  },
+  {
+    id: 'css-media-query',
+    label: 'Media query',
+    category: 'CSS',
+    description: 'Mobile-first breakpoint',
+    code: `@media (max-width: 768px) {
+  |
+}`,
+  },
+  {
+    id: 'js-fetch',
+    label: 'fetch + async/await',
+    category: 'JS',
+    description: 'GET request with error handling',
+    code: `async function fetchData(url) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(\`HTTP \${response.status}\`);
+    }
+    return await response.json();
+  } catch (error) {
+    console.error('fetch failed:', error);
+    throw error;
+  }
+}`,
+  },
+  {
+    id: 'js-debounce',
+    label: 'Debounce',
+    category: 'JS',
+    description: 'Debounced event handler',
+    code: `function debounce(fn, delay = 300) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  };
+}`,
+  },
+  {
+    id: 'js-dom-ready',
+    label: 'DOMContentLoaded',
+    category: 'JS',
+    description: 'Safe DOM init wrapper',
+    code: `document.addEventListener('DOMContentLoaded', () => {
+  |
+});`,
+  },
+  {
+    id: 'react-component',
+    label: 'Function component',
+    category: 'React',
+    description: 'React arrow component with props',
+    code: `export function Component({ title = 'Editor X' }) {
+  return (
+    <div className="component">
+      <h2>{title}</h2>
+    </div>
+  );
+}`,
+  },
+  {
+    id: 'react-usestate',
+    label: 'useState hook',
+    category: 'React',
+    description: 'State declaration with setter',
+    code: `const [value, setValue] = useState('');`,
+  },
+  {
+    id: 'react-useeffect',
+    label: 'useEffect subscription',
+    category: 'React',
+    description: 'Effect with cleanup function',
+    code: `useEffect(() => {
+  const controller = new AbortController();
+
+  return () => controller.abort();
+}, []);`,
+  },
+  {
+    id: 'node-server',
+    label: 'Express server',
+    category: 'Node',
+    description: 'Minimal Express app',
+    code: `import express from 'express';
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.get('/', (req, res) => {
+  res.json({ ok: true });
+});
+
+app.listen(PORT, () => {
+  console.log(\`Server listening on http://localhost:\${PORT}\`);
+});`,
+  },
+  {
+    id: 'node-readfile',
+    label: 'fs readFile',
+    category: 'Node',
+    description: 'Promisified file read',
+    code: `import { readFile } from 'node:fs/promises';
+
+const content = await readFile('./data.json', 'utf-8');`,
+  },
+];
 
 type MonacoNamespace = {
   KeyMod: {
@@ -279,6 +471,50 @@ export const Editor: React.FC = () => {
 
   const [showCommandHint, setShowCommandHint] =
     useState(false);
+
+  const [showSnippets, setShowSnippets] =
+    useState(false);
+
+  const [snippetQuery, setSnippetQuery] =
+    useState('');
+
+  const [snippetNotice, setSnippetNotice] =
+    useState<string | null>(null);
+
+  const [cursorPosition, setCursorPosition] =
+    useState<{ lineNumber: number; column: number } | null>(null);
+
+  const snippetNoticeTimeoutRef =
+    useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showSnippetNotice = useCallback(
+    (message: string): void => {
+      setSnippetNotice(message);
+
+      if (snippetNoticeTimeoutRef.current !== null) {
+        window.clearTimeout(snippetNoticeTimeoutRef.current);
+      }
+
+      snippetNoticeTimeoutRef.current = window.setTimeout(() => {
+        setSnippetNotice(null);
+        snippetNoticeTimeoutRef.current = null;
+      }, 2500);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (snippetNoticeTimeoutRef.current !== null) {
+        window.clearTimeout(snippetNoticeTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  /* Reset the Ln/Col readout when the active file changes. */
+  useEffect(() => {
+    setCursorPosition(null);
+  }, [activeFile]);
 
   const currentContent = activeFile
     ? fileContents[activeFile] ?? ''
@@ -692,8 +928,96 @@ export const Editor: React.FC = () => {
       },
     });
 
+    /* Live cursor position for the status bar (Ln/Col). */
+    const initialPosition = editorInstance.getPosition();
+
+    if (initialPosition) {
+      setCursorPosition(initialPosition);
+    }
+
+    editorInstance.onDidChangeCursorPosition((event) => {
+      setCursorPosition(event.position);
+    });
+
     editorInstance.focus();
   };
+
+  /*
+   * ------------------------------------------------------------------
+   * Snippet insertion — writes the snippet at the cursor and places the
+   * caret on the `|` marker line when one is present.
+   * ------------------------------------------------------------------
+   */
+  const handleInsertSnippet = useCallback(
+    (snippet: WebSnippet): void => {
+      const editor = editorRef.current;
+
+      if (!editor || !activeFile) {
+        showSnippetNotice(
+          'Open a file before inserting a snippet.',
+        );
+        return;
+      }
+
+      const position = editor.getPosition();
+
+      if (!position) {
+        showSnippetNotice(
+          'Could not read the cursor position.',
+        );
+        return;
+      }
+
+      /*
+       * A `|` marker means "put the caret here" — strip it and compute
+       * the final caret line/column.
+       */
+      const markerIndex = snippet.code.indexOf('|');
+      const code = snippet.code.replace('|', '');
+
+      let caretLine = position.lineNumber;
+      let caretColumn = position.column;
+
+      if (markerIndex !== -1) {
+        const before = snippet.code.slice(0, markerIndex);
+        const lineBreaks = before.split('\n').length - 1;
+
+        caretLine = position.lineNumber + lineBreaks;
+        caretColumn =
+          lineBreaks === 0
+            ? position.column + before.length
+            : before.length - (before.lastIndexOf('\n') + 1) + 1;
+      }
+
+      editor.executeEdits('editor-x-snippet', [
+        {
+          range: {
+            startLineNumber: position.lineNumber,
+            startColumn: position.column,
+            endLineNumber: position.lineNumber,
+            endColumn: position.column,
+          },
+          text: code,
+          forceMoveMarkers: true,
+        },
+      ]);
+
+      editor.setPosition({
+        lineNumber: caretLine,
+        column: caretColumn,
+      });
+
+      editor.focus();
+
+      setShowSnippets(false);
+      setSnippetQuery('');
+
+      showSnippetNotice(
+        `Inserted "${snippet.label}"`,
+      );
+    },
+    [activeFile, showSnippetNotice],
+  );
 
   useEffect(() => {
     mountedRef.current = true;
@@ -1291,6 +1615,28 @@ export const Editor: React.FC = () => {
 
             <button
               type="button"
+              onClick={() => {
+                setShowSnippets((current) => !current);
+                setShowCommandHint(false);
+              }}
+              title="Insert web snippet"
+              aria-label="Insert web snippet"
+              className={`
+                p-1
+                rounded
+                transition-colors
+                ${
+                  showSnippets
+                    ? 'text-yellow-300 bg-yellow-500/10'
+                    : 'text-gray-600 hover:text-gray-200 hover:bg-gray-800'
+                }
+              `}
+            >
+              <Zap size={12} />
+            </button>
+
+            <button
+              type="button"
               onClick={() =>
                 setShowCommandHint(
                   (current) =>
@@ -1342,6 +1688,168 @@ export const Editor: React.FC = () => {
               />
             </button>
           </div>
+        </div>
+      )}
+
+      {/* ================================================================
+          WEB SNIPPETS PANEL
+          ================================================================ */}
+      {showSnippets && (
+        <div
+          className="
+            absolute
+            z-40
+            mt-[73px]
+            right-3
+            w-80
+            max-h-[70%]
+            flex
+            flex-col
+            rounded-lg
+            border
+            border-yellow-500/30
+            bg-gray-900
+            shadow-2xl
+            overflow-hidden
+            ax-animate-zoom
+          "
+          role="dialog"
+          aria-label="Web snippets"
+        >
+          <div className="flex items-center justify-between px-3 py-2 border-b border-gray-800">
+            <div className="flex items-center gap-2">
+              <Zap size={13} className="text-yellow-400" />
+              <span className="text-xs font-semibold text-gray-200">
+                Web Snippets
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowSnippets(false);
+                setSnippetQuery('');
+              }}
+              className="p-1 rounded text-gray-500 hover:text-gray-200 hover:bg-gray-800 transition-colors"
+              aria-label="Close snippets"
+            >
+              <X size={12} />
+            </button>
+          </div>
+
+          <div className="px-3 py-2 border-b border-gray-800">
+            <input
+              type="text"
+              value={snippetQuery}
+              onChange={(event) => {
+                setSnippetQuery(event.target.value);
+              }}
+              placeholder="Filter snippets…"
+              className="
+                w-full
+                rounded
+                border
+                border-gray-700
+                bg-gray-950
+                px-2
+                py-1.5
+                text-xs
+                text-gray-200
+                outline-none
+                focus:border-yellow-500/50
+              "
+            />
+          </div>
+
+          <div className="flex-1 min-h-0 overflow-y-auto p-1.5">
+            {(() => {
+              const query = snippetQuery.trim().toLowerCase();
+
+              const filtered = WEB_SNIPPETS.filter(
+                (snippet) =>
+                  !query ||
+                  snippet.label.toLowerCase().includes(query) ||
+                  snippet.description.toLowerCase().includes(query) ||
+                  snippet.category.toLowerCase().includes(query) ||
+                  snippet.code.toLowerCase().includes(query),
+              );
+
+              if (filtered.length === 0) {
+                return (
+                  <div className="px-2 py-6 text-center text-xs text-gray-600">
+                    No snippets match "{snippetQuery}".
+                  </div>
+                );
+              }
+
+              const categories = [
+                'HTML',
+                'CSS',
+                'JS',
+                'React',
+                'Node',
+              ] as const;
+
+              return categories.map((category) => {
+                const items = filtered.filter(
+                  (snippet) => snippet.category === category,
+                );
+
+                if (items.length === 0) {
+                  return null;
+                }
+
+                return (
+                  <div key={category} className="mb-1.5">
+                    <div className="px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-gray-600">
+                      {category}
+                    </div>
+
+                    {items.map((snippet) => (
+                      <button
+                        key={snippet.id}
+                        type="button"
+                        onClick={() => {
+                          handleInsertSnippet(snippet);
+                        }}
+                        disabled={!activeFile}
+                        className="
+                          w-full
+                          rounded
+                          px-2
+                          py-1.5
+                          text-left
+                          transition-colors
+                          hover:bg-yellow-500/10
+                          disabled:cursor-not-allowed
+                          disabled:opacity-40
+                        "
+                      >
+                        <span className="block text-xs text-gray-200">
+                          {snippet.label}
+                        </span>
+                        <span className="block mt-0.5 text-[10px] text-gray-500">
+                          {snippet.description}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                );
+              });
+            })()}
+          </div>
+
+          <div className="border-t border-gray-800 px-3 py-1.5 text-[9px] text-gray-600">
+            {activeFile
+              ? 'Inserts at the cursor in the active file'
+              : 'Open a file to enable snippets'}
+          </div>
+
+          {snippetNotice && (
+            <div className="border-t border-yellow-500/20 bg-yellow-500/10 px-3 py-1.5 text-[10px] text-yellow-200 ax-toast">
+              {snippetNotice}
+            </div>
+          )}
         </div>
       )}
 
@@ -1879,6 +2387,13 @@ export const Editor: React.FC = () => {
             <span className="hidden md:inline">
               LF
             </span>
+
+            {cursorPosition && (
+              <span className="tabular-nums text-gray-400">
+                Ln {cursorPosition.lineNumber}, Col{' '}
+                {cursorPosition.column}
+              </span>
+            )}
           </div>
 
           <div

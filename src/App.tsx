@@ -568,20 +568,58 @@ function App() {
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-gray-950 text-white">
       {/* ================================================================
+          BOOT SPLASH — shown while WebContainer boots / installs
+          ================================================================ */}
+      {isInitializing && (
+        <div
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gray-950/95 backdrop-blur-sm ax-animate-fade ax-scanline"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="relative flex items-center justify-center w-20 h-20 mb-6">
+            <div className="absolute inset-0 ax-spinner-ring" aria-hidden="true" />
+            <div className="ax-logo-glow text-cyan-400" aria-hidden="true">
+              <Code2 size={34} />
+            </div>
+          </div>
+
+          <div className="ax-gradient-text text-2xl font-bold tracking-widest ax-float">
+            EDITOR X
+          </div>
+
+          <div className="mt-3 text-xs text-gray-500 ax-animate-rise">
+            {runtimeStatus}
+            <span className="ax-caret ml-0.5">&nbsp;</span>
+          </div>
+
+          <div className="mt-8 w-56 h-1 overflow-hidden rounded-full bg-gray-800">
+            <div
+              className="h-full w-1/3 rounded-full bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-500"
+              style={{ animation: 'editor-x-indeterminate 1.2s ease-in-out infinite' }}
+              aria-hidden="true"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================
           APPLICATION HEADER
           ================================================================ */}
-      <header className="h-12 shrink-0 bg-gray-900 border-b border-gray-800 flex items-center justify-between px-2 sm:px-3">
+      <header className="relative h-12 shrink-0 bg-gray-900 border-b border-gray-800 flex items-center justify-between px-2 sm:px-3 ax-animate-fade">
+        {/* Animated gradient hairline along the header edge */}
+        <div className="absolute inset-x-0 bottom-0 h-px ax-gradient-border opacity-70" aria-hidden="true" />
+
         {/* Brand */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <div
-            className="flex items-center justify-center w-7 h-7 shrink-0 rounded-md bg-blue-600/20 text-blue-400"
+            className="flex items-center justify-center w-7 h-7 shrink-0 rounded-md bg-blue-600/20 text-blue-400 ax-glow-hover ax-press"
             aria-hidden="true"
           >
             <Code2 size={17} />
           </div>
 
           <div className="flex items-center gap-2 min-w-0">
-            <h1 className="text-sm font-semibold tracking-wide truncate">
+            <h1 className="text-sm font-semibold tracking-wide truncate ax-gradient-text">
               EDITOR X
             </h1>
 
@@ -617,6 +655,7 @@ function App() {
               hover:text-white
               disabled:cursor-not-allowed
               disabled:opacity-50
+              ax-lift ax-press
             "
             title="Upload or explore a project"
           >
@@ -644,6 +683,7 @@ function App() {
               hover:text-white
               disabled:cursor-not-allowed
               disabled:opacity-50
+              ax-lift ax-press
             "
             title="Download the current project"
           >
@@ -671,6 +711,7 @@ function App() {
               hover:text-white
               disabled:cursor-not-allowed
               disabled:opacity-50
+              ax-lift ax-press
             "
             title="Open EDITOR X in a new window"
           >
@@ -703,6 +744,7 @@ function App() {
               hover:bg-blue-600/20
               hover:border-blue-400/40
               hover:text-blue-200
+              ax-lift ax-press ax-glow-hover
             "
             title="Deployment is coming soon"
           >
@@ -738,7 +780,7 @@ function App() {
               />
             ) : (
               <span
-                className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"
+                className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 ax-status-dot text-emerald-400"
                 aria-hidden="true"
               />
             )}
@@ -766,6 +808,7 @@ function App() {
             border
             shadow-2xl
             backdrop-blur
+            ax-toast
           "
           role="status"
           aria-live="polite"
@@ -842,7 +885,7 @@ function App() {
           }}
         >
           <div
-            className="w-full max-w-sm rounded-xl border border-gray-700 bg-gray-900 shadow-2xl overflow-hidden"
+            className="w-full max-w-sm rounded-xl border border-gray-700 bg-gray-900 shadow-2xl overflow-hidden ax-animate-zoom"
             role="dialog"
             aria-modal="true"
             aria-labelledby="upload-project-title"
@@ -923,6 +966,7 @@ function App() {
                 overflow-hidden
                 flex
                 flex-col
+                ax-animate-slide-left
               "
               aria-label="File explorer"
             >
@@ -998,7 +1042,7 @@ function App() {
                 minSize={30}
               >
                 <section
-                  className="h-full overflow-hidden bg-gray-950"
+                  className="h-full overflow-hidden bg-gray-950 ax-animate-rise"
                   aria-label="Code editor"
                 >
                   <Editor />
@@ -1085,6 +1129,7 @@ function App() {
                 overflow-hidden
                 flex
                 flex-col
+                ax-animate-slide-right
               "
               aria-label="Live preview"
             >
@@ -1168,6 +1213,7 @@ function App() {
               bg-gray-900
               shadow-2xl
               overflow-hidden
+              ax-animate-zoom
             "
             role="dialog"
             aria-modal="true"

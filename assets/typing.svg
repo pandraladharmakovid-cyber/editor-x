@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="72" viewBox="0 0 680 72" role="img" aria-label="Typing tagline">
+  <rect width="680" height="72" rx="12" fill="#0b1224" stroke="#1f2937"/>
+  <rect x="14" y="14" width="44" height="44" rx="8" fill="#111827"/>
+  <circle cx="27" cy="27" r="4" fill="#ef4444"/>
+  <circle cx="41" cy="27" r="4" fill="#f59e0b"/>
+  <circle cx="55" cy="27" r="4" fill="#22c55e"/>
+  <text x="74" y="34" font-family="ui-monospace, monospace" font-size="15" fill="#22d3ee">&gt;_</text>
+
+  <g font-family="ui-monospace, monospace" font-size="17" fill="#e5e7eb">
+    <text x="128" y="43">paste 100,000 lines — it just works
+      <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.3;0.33;1" dur="12s" repeatCount="indefinite"/>
+    </text>
+    <text x="128" y="43" opacity="0">Ctrl+F search inside scrollback
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.25;0.28;0.55;0.58;1" dur="12s" repeatCount="indefinite"/>
+    </text>
+    <text x="128" y="43" opacity="0">insert web snippets at the cursor
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.5;0.53;0.8;0.83;1" dur="12s" repeatCount="indefinite"/>
+    </text>
+    <text x="128" y="43" opacity="0">ship it — push &amp; deploy
+      <animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.75;0.78;1" dur="12s" repeatCount="indefinite"/>
+    </text>
+  </g>
+
+  <rect x="122" y="26" width="3" height="22" fill="#22d3ee">
+    <animate attributeName="opacity" values="1;1;0;0" dur="0.9s" repeatCount="indefinite"/>
+  </rect>
+</svg>

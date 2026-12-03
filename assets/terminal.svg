@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" viewBox="0 0 760 300" role="img" aria-label="Animated terminal demo">
+  <defs>
+    <linearGradient id="gbar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#111827"/>
+      <stop offset="1" stop-color="#0b1224"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="760" height="300" rx="12" fill="#030712" stroke="#1f2937"/>
+  <rect x="1" y="1" width="758" height="34" rx="12" fill="url(#gbar)"/>
+  <rect x="1" y="22" width="758" height="13" fill="url(#gbar)"/>
+  <circle cx="24" cy="18" r="5" fill="#ef4444"/>
+  <circle cx="44" cy="18" r="5" fill="#f59e0b"/>
+  <circle cx="64" cy="18" r="5" fill="#22c55e"/>
+  <text x="380" y="23" text-anchor="middle" font-family="ui-monospace, monospace" font-size="12" fill="#6b7280">jsh — EDITOR X</text>
+
+  <g font-family="ui-monospace, monospace" font-size="13">
+    <text x="18" y="58" fill="#22d3ee">$ <tspan fill="#e5e7eb">pnpm install</tspan>
+      <animate attributeName="opacity" values="0;1" keyTimes="0;0.05" dur="10s" fill="freeze" repeatCount="indefinite"/>
+    </text>
+    <text x="18" y="80" fill="#9ca3af">Packages: +412
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.08;0.12;0.85;0.9;1" dur="10s" repeatCount="indefinite"/>
+    </text>
+    <text x="18" y="102" fill="#22c55e">Done in 3.2s
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.1;0.14;0.85;0.9;1" dur="10s" repeatCount="indefinite"/>
+    </text>
+    <text x="18" y="132" fill="#22d3ee">$ <tspan fill="#e5e7eb">pnpm run dev</tspan>
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.16;0.2;0.85;0.9;1" dur="10s" repeatCount="indefinite"/>
+    </text>
+    <text x="18" y="154" fill="#a78bfa">VITE ready in 188 ms
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.22;0.26;0.85;0.9;1" dur="10s" repeatCount="indefinite"/>
+    </text>
+    <text x="18" y="176" fill="#9ca3af">➜ Local: http://localhost:5173/
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.26;0.3;0.85;0.9;1" dur="10s" repeatCount="indefinite"/>
+    </text>
+    <text x="18" y="206" fill="#f59e0b">▶ paste: 100,000 lines detected — streaming…
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.34;0.38;0.85;0.9;1" dur="10s" repeatCount="indefinite"/>
+    </text>
+    <rect x="18" y="222" width="420" height="8" rx="4" fill="#111827"/>
+    <rect x="18" y="222" width="0" height="8" rx="4" fill="#22d3ee">
+      <animate attributeName="width" values="0;420" keyTimes="0;1" dur="3s" begin="4s" fill="freeze" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.75;0.8;1" dur="10s" repeatCount="indefinite"/>
+    </rect>
+    <text x="446" y="230" fill="#6b7280" font-size="11">
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.5;0.55;0.85;0.9;1" dur="10s" repeatCount="indefinite"/>
+      42.3 MB/s
+    </text>
+    <text x="18" y="258" fill="#22c55e">✔ 100,000 lines streamed — 2.1 MB in 0.9s
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.7;0.74;0.85;0.9;1" dur="10s" repeatCount="indefinite"/>
+    </text>
+    <text x="18" y="284" fill="#22d3ee">$</text>
+    <rect x="34" y="272" width="9" height="16" fill="#22d3ee">
+      <animate attributeName="opacity" values="1;1;0;0" dur="0.8s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+</svg>
