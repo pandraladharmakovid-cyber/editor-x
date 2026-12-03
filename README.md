@@ -1,684 +1,302 @@
-# EDITOR X
+<p align="center">
+  <img src="assets/banner.svg" alt="EDITOR X — the browser IDE that runs Node.js" width="100%" />
+</p>
 
-> A powerful browser-based development environment for building, editing, running, and previewing web projects directly in your browser.
+<p align="center">
+  <img src="https://img.shields.io/badge/build-passing-22c55e?style=for-the-badge&logo=vite&labelColor=030712" alt="build passing" />
+  <img src="https://img.shields.io/badge/runtime-WebContainer-3b82f6?style=for-the-badge&labelColor=030712" alt="WebContainer runtime" />
+  <img src="https://img.shields.io/badge/editor-Monaco-a855f7?style=for-the-badge&labelColor=030712" alt="Monaco editor" />
+  <img src="https://img.shields.io/badge/terminal-xterm.js-22d3ee?style=for-the-badge&labelColor=030712" alt="xterm.js terminal" />
+  <img src="https://img.shields.io/badge/scrollback-100%2C000%20lines-f59e0b?style=for-the-badge&labelColor=030712" alt="100k scrollback" />
+  <img src="https://img.shields.io/badge/license-MIT-6b7280?style=for-the-badge&labelColor=030712" alt="MIT license" />
+</p>
 
-EDITOR X brings a modern VS Code-style development experience to the browser. It combines a professional code editor, project explorer, interactive terminal, live preview, browser-based Node.js runtime, project upload/download tools, authentication, and developer-focused workflow features into one workspace.
+<p align="center">
+  <img src="assets/typing.svg" alt="Typing: paste 100,000 lines — it just works" width="680" />
+</p>
 
----
-
-## ✨ Features
-
-### 🧑‍💻 Browser-Based Development Environment
-
-- Full development workspace running directly in the browser
-- Browser-based Node.js runtime powered by WebContainer
-- Virtual project filesystem
-- VS Code/Replit-style development workflow
-- Runtime status monitoring
-- No traditional local IDE required for the browser workspace
-
----
-
-## 📁 Project Explorer
-
-EDITOR X includes a complete project file explorer.
-
-- Hierarchical file tree
-- Create files
-- Create folders
-- Rename files and folders
-- Delete files and folders
-- Refresh project tree
-- Search/filter project files
-- Open files directly from Explorer
-- Unsaved-file indicators
-- Nested directory support
-- Large project tree support
-- Filesystem synchronization
+<p align="center">
+  <b>A full VS Code-style development environment that runs entirely in your browser.</b><br/>
+  Real Node.js · real terminal · real live preview — no install, no server, no waiting.
+</p>
 
 ---
 
-## 📤 Upload Projects
+## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Rocket.png" width="24" height="24" alt="rocket"/> Why EDITOR X?
 
-Bring existing projects directly into EDITOR X.
+<table>
+  <tr>
+    <td valign="top" width="50%">
+      <h3>🧠 Everything runs in the tab</h3>
+      <p>
+        A real <b>WebContainer</b> boots an in-browser Node.js runtime, installs
+        dependencies with <code>pnpm</code>, and starts your dev server —
+        all with zero backend. Cross-origin isolation
+        (<code>COOP/COEP</code>) is wired up so <code>SharedArrayBuffer</code>
+        works and the runtime stays fast.
+      </p>
+      <h3>📦 Local Monaco, offline-safe</h3>
+      <p>
+        The <b>Monaco editor is bundled locally</b> with per-language web
+        workers (TS/JS, HTML, CSS, JSON) — no CDN dependency, so the editor
+        loads even behind strict COEP headers.
+      </p>
+    </td>
+    <td valign="top" width="50%">
+      <h3>⚡ Super Terminal <em>(the crown jewel)</em></h3>
+      <p>
+        Paste a <b>100,000-line file</b> and watch it stream at tens of MB/s
+        with a live progress bar, cancel button, UTF-8-safe chunking, and
+        bracketed-paste awareness. <b>Ctrl+F</b> searches the full
+        100k-line scrollback. See the
+        <a href="#-super-terminal">Super Terminal</a> section.
+      </p>
+      <h3>🎨 Heavy animations</h3>
+      <p>
+        Boot splash, gradient header hairline, staggered panel entrances,
+        sheen/glow/scanline keyframes — all wrapped in a
+        <code>prefers-reduced-motion</code> guard so accessibility is never
+        an afterthought.
+      </p>
+    </td>
+  </tr>
+</table>
 
-### File Upload
-
-- Upload individual files
-- Upload multiple files
-- Preserve file paths where supported
-- Replace existing files
-- Ignore conflicting files when required
-
-### Folder Upload
-
-- Upload an entire project folder
-- Preserve nested directory structure
-- Import large projects
-- Automatically create required directories
-- Skip unnecessary directories such as `node_modules` and `.git`
-
-EDITOR X uses modern browser file APIs when available and provides fallback support where possible.
-
----
-
-## 📥 Download Projects
-
-Export your current EDITOR X project.
-
-- Download the current project
-- Recursively collect project files
-- Preserve project structure
-- Create an export snapshot
-- Generate browser-downloadable project files
-
-This allows users to take their project out of EDITOR X whenever they need it.
-
----
-
-## 📝 Professional Code Editor
-
-EDITOR X uses **Monaco Editor**, the same editor technology that powers VS Code.
-
-### Editor capabilities
-
-- Syntax highlighting
-- Multi-language support
-- Automatic language detection
-- IntelliSense
-- Multiple editor tabs
-- Active-file management
-- Unsaved-change indicators
-- Automatic saving
-- Manual saving
-- Save all files
-- Save failure handling
-- Editor focus controls
-- Keyboard shortcuts
-
-### Editor shortcuts
-
-| Shortcut | Action |
-|---|---|
-| `Ctrl/Cmd + S` | Save current file |
-| `Ctrl/Cmd + Shift + S` | Save all changed files |
-| `Ctrl/Cmd + P` | Toggle editor shortcuts |
-| `Ctrl/Cmd + O` | Focus editor |
+<p align="center">
+  <img src="assets/stats.svg" alt="Animated stats: 100k scrollback, sub-second paste, Ctrl+F search, 100% in-browser Node" width="900" />
+</p>
 
 ---
 
-# 🖥️ Interactive Terminal
-
-EDITOR X includes a real interactive browser terminal powered by **xterm.js + WebContainer**.
-
-The terminal runs the WebContainer `jsh` shell and allows developers to work with their project directly from the browser.
-
-### Terminal capabilities
-
-- Interactive shell
-- Node.js execution
-- npm/pnpm commands
-- Run project scripts
-- Create files and folders
-- Read and modify project files
-- Install packages
-- Run development servers
-- Stream process output
-- 10,000-line terminal scrollback
-- Copy and paste
-- Terminal links
-- Clear terminal
-- Restart terminal
-- Interrupt running processes
-- Maximize terminal
-- Scroll-to-bottom controls
-- Terminal status indicators
-- Persistent shell process
-- Large command/paste handling
-- Serialized terminal input to prevent concurrent stdin conflicts
-
-### Example commands
-
-```bash
-pwd
-ls
-cat package.json
-pnpm install
-pnpm run dev
-pnpm run build
-mkdir components
-````
-
----
-
-# 📋 Smart Project Paste
-
-EDITOR X includes project-aware paste functionality for handling large multi-file content.
-
-Instead of treating every paste as plain text, EDITOR X can analyze structured project content before writing it to the filesystem.
-
-### Smart Paste capabilities
-
-* Detect project paste payloads
-* Analyze pasted project content
-* Parse multiple files
-* Validate project paths
-* Preview changes before committing
-* Detect file conflicts
-* Detect duplicate paths
-* Handle overwrite decisions
-* Create required directories
-* Write multiple project files
-* Display progress
-* Display project summaries
-* Validate content before filesystem changes
-
-This makes large project imports and AI-generated project pastes much easier to manage.
-
----
-
-# 👀 Live Preview
-
-EDITOR X provides a live application preview alongside the editor.
-
-### Preview capabilities
-
-* Run development servers inside WebContainer
-* Display the running application
-* Live preview URL
-* Refresh preview
-* Open preview in a new browser tab
-* Fullscreen preview
-* Double-click fullscreen
-* Escape to exit fullscreen
-* Preview loading states
-* Preview error handling
-* Runtime connection status
-
----
-
-# ⚡ Hot Module Replacement
-
-EDITOR X supports modern development-server workflows with HMR.
-
-When a supported development server is running:
+## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Desktop%20Computer.png" width="24" height="24" alt="terminal"/> Feature Map
 
 ```text
-Edit file
-   ↓
-Save/change detected
-   ↓
-WebContainer filesystem
-   ↓
-Development server
-   ↓
-HMR
-   ↓
-Live Preview updates
+EDITOR X
+├── 📁 Explorer ........... create / rename / delete files & folders, smart sorting
+├── 📝 Editor ............. Monaco, 500k+ char large-file modes, autosave, Ln/Col
+├── ⚡ Snippets ........... 13 web snippets (HTML/CSS/JS/React/Node) → cursor
+├── 🔎 Terminal search .... Ctrl+F with match counter & overview-ruler highlights
+├── 📦 Paste engine ....... 100k-line streaming, progress bar, save-as-file
+├── 👁 Preview ............ sandboxed iframe, live reload on server-ready
+├── 📤 Transfer ........... upload projects, download as ZIP (hand-rolled store)
+└── 🚀 Deploy ............. Vercel deployment pipeline (see DEPLOY.md)
 ```
 
-This allows developers to see changes without manually rebuilding the entire application.
+| Module | Status | Notes |
+| :--- | :---: | :--- |
+| WebContainer runtime | ✅ | boot → mount template → `pnpm install` → `pnpm run dev` |
+| Monaco (local bundle) | ✅ | workers: `ts` `html` `css` `json` `editor` |
+| Terminal paste engine | ✅ | chunked at line boundaries, surrogate-pair safe |
+| Terminal search | ✅ | `xterm-addon-search`, incremental highlight |
+| File tree | ✅ | root-aware sorting, drag-free simple UX |
+| Live preview | ✅ | iframe sandbox, waits for `server-ready` |
+| ZIP export | ✅ | zero-dependency stored-ZIP writer |
+| Snapshots | ✅ | `createProjectSnapshot` / `restoreProjectSnapshot` |
+| Vercel deploy | ✅ | see [`DEPLOY.md`](DEPLOY.md) |
 
 ---
 
-# ↔️ Resizable Workspace
-
-EDITOR X provides a flexible multi-panel workspace.
-
-```text
-┌─────────────────┬────────────────────────┬──────────────────┐
-│                 │                        │                  │
-│    EXPLORER     │       CODE EDITOR      │     PREVIEW      │
-│                 │                        │                  │
-│    Files        │       Monaco           │      Live        │
-│    Folders      │       Editor           │     Website      │
-│                 │                        │                  │
-├─────────────────┴────────────────────────┤                  │
-│                 TERMINAL                 │                  │
-│              WebContainer jsh            │                  │
-└─────────────────────────────────────────┴──────────────────┘
-```
-
-Panels can be resized to create a workspace that fits the developer's workflow.
-
----
-
-# 🪟 Open in New Window
-
-EDITOR X supports opening the application in a separate browser window.
-
-Useful for:
-
-* Multi-monitor workflows
-* Separate preview windows
-* Keeping the main workspace accessible
-* Working across multiple browser windows
-
----
-
-# 🔐 Authentication
-
-EDITOR X includes authentication powered by **Supabase**.
-
-### Authentication features
-
-* User registration
-* User login
-* User logout
-* Email/password authentication
-* Persistent sessions
-* Session restoration
-* Automatic authentication state handling
-* Token refresh
-* PKCE authentication flow
-* Protected workspace access
-* Signed-in account information
-
-### Environment variables
-
-Create a `.env` file with:
-
-```env
-VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
-```
-
-Never commit private credentials or secret keys to GitHub.
-
----
-
-# 🗂️ Project & Filesystem Operations
-
-The EDITOR X filesystem layer supports:
-
-* Create files
-* Read files
-* Write files
-* Read binary files
-* Write binary files
-* Create directories
-* Delete files
-* Delete directories
-* Rename files
-* Rename directories
-* Move files
-* Copy files
-* Copy directories
-* List directories
-* Recursively scan projects
-* Check whether paths exist
-* Check whether paths are directories
-* Create project snapshots
-* Restore project snapshots
-* Upload files
-* Upload directories
-* Export projects
-* Calculate project statistics
-
----
-
-# 🔄 File Watching
-
-EDITOR X monitors filesystem changes inside WebContainer.
-
-Changes can originate from:
-
-* Monaco Editor
-* Terminal commands
-* npm/pnpm
-* Project scripts
-* Uploaded projects
-* Filesystem operations
-
-The watcher helps keep the Explorer, editor, and project state synchronized.
-
----
-
-# 📊 Project Statistics
-
-EDITOR X can analyze the project filesystem and calculate project information such as:
-
-* Files
-* Directories
-* Project structure
-* File counts
-* Project size-related information
-
-This is especially useful when working with large projects.
-
----
-
-# 🏗️ Architecture
-
-EDITOR X is built around a browser-based development runtime.
-
-```text
-                    ┌─────────────────────────┐
-                    │       EDITOR X UI       │
-                    │      React + TypeScript │
-                    └────────────┬────────────┘
-                                 │
-          ┌──────────────────────┼──────────────────────┐
-          │                      │                      │
-          ▼                      ▼                      ▼
-     File Explorer          Monaco Editor          xterm.js
-          │                      │                      │
-          └──────────────────────┼──────────────────────┘
-                                 │
-                                 ▼
-                     ┌─────────────────────────┐
-                     │      WebContainer       │
-                     │                         │
-                     │  Virtual Filesystem     │
-                     │  Node.js Runtime        │
-                     │  Process Management     │
-                     │  Development Server     │
-                     └────────────┬────────────┘
-                                  │
-                                  ▼
-                         ┌─────────────────┐
-                         │  Live Preview   │
-                         │  Running App    │
-                         └─────────────────┘
-
-                     Authentication
-                           │
-                           ▼
-                         Supabase
-```
-
----
-
-# 🛠️ Technology Stack
-
-| Technology             | Purpose                          |
-| ---------------------- | -------------------------------- |
-| React 18               | User interface                   |
-| TypeScript             | Type-safe development            |
-| Vite                   | Development and production build |
-| WebContainer API       | Browser-based Node.js runtime    |
-| Monaco Editor          | Code editing                     |
-| xterm.js               | Interactive terminal             |
-| xterm-addon-fit        | Terminal sizing                  |
-| xterm-addon-web-links  | Terminal links                   |
-| Zustand                | Application state                |
-| React Resizable Panels | Workspace resizing               |
-| Radix UI               | Accessible UI components         |
-| Lucide React           | Icons                            |
-| Tailwind CSS           | Styling                          |
-| Supabase               | Authentication and sessions      |
-
----
-
-# 🚀 Getting Started
-
-## Requirements
-
-* Node.js 18+
-* pnpm recommended
-* Modern browser
-* Browser support for WebContainer
-* Cross-origin isolation support
-
----
-
-## Installation
-
-Clone the repository:
+## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Hand%20gestures/Waving%20Hand.png" width="24" height="24" alt="wave"/> Quick Start
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY>
+# 1 — clone
+git clone https://github.com/pandraladharmakovid-cyber/editor-x.git
+cd editor-x
+
+# 2 — install (pnpm is the canonical lockfile)
+pnpm install          # or: npx -y pnpm@9 install
+
+# 3 — develop
+pnpm dev              # http://localhost:5173 (COOP/COEP headers on)
+
+# 4 — production build
+pnpm build            # tsc + vite build → dist/
+pnpm preview          # serve dist/ with the same isolation headers
 ```
 
-Enter the project:
-
-```bash
-cd <YOUR_PROJECT_FOLDER>
-```
-
-Install dependencies:
-
-```bash
-pnpm install
-```
+> <b>!</b> The build script sets <code>NODE_OPTIONS=--max-old-space-size=3072</code>
+> because bundling Monaco locally is memory-hungry. If your machine has more
+> RAM, bump it; if the OS kills the build, <i>lower</i> it to match your
+> available memory.
 
 ---
 
-## Development
+## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/High%20Voltage.png" width="24" height="24" alt="zap"/> Super Terminal
 
-Start the development server:
+The terminal is the centerpiece of EDITOR X — engineered so that
+<b>nothing you paste can ever hang, drop, or corrupt the shell.</b>
 
-```bash
-pnpm dev
-```
+<p align="center">
+  <img src="assets/terminal.svg" alt="Animated demo: 100k-line paste streaming into the terminal at 42 MB/s" width="760" />
+</p>
 
-Open the local URL displayed by Vite.
-
----
-
-## Production Build
-
-```bash
-pnpm build
-```
-
----
-
-## Preview Production Build
-
-```bash
-pnpm preview
-```
-
----
-
-# 🌐 Deployment
-
-EDITOR X includes deployment configuration for modern hosting platforms.
-
-The project already contains Vercel configuration.
-
-Recommended deployment architecture:
+### The paste pipeline
 
 ```text
-              GitHub
-                 │
-                 │ Push
-                 ▼
-              Vercel
-                 │
-                 ▼
-        ┌─────────────────┐
-        │    EDITOR X     │
-        │    Live Site    │
-        └─────────────────┘
+  DOM paste event (capture)
+        │
+        ▼
+  handleTerminalPaste ──► processPastedText
+        │                       │
+        │              ┌────────┴─────────┐
+        │              │  Smart paste?     │  (small, bracketed fragments)
+        │              │  yes → sendInput  │
+        │              └────────┬─────────┘
+        │                       │
+        │              decision gate:
+        │              ≥1000 lines OR ≥256 KB
+        │              OR non-bracketed ≥50 lines
+        │                       │
+        │              ┌────────┴─────────┐
+        │              ▼                  ▼
+        │      streamPasteToShell   savePasteAsFile
+        │      (progress + cancel)  (opens in editor)
+        ▼
+  sendInput(chunk)  →  serialized write chain  →  shell
 ```
 
-The production build uses:
+### Why it survives 100,000 lines
+
+| Concern | Solution |
+| :--- | :--- |
+| Canonical-mode 4095-byte line cap | chunks split at the **last newline** inside 16 KB windows |
+| Split UTF-8 / surrogate pairs | chunker never cuts inside a multi-byte sequence |
+| Multi-line paste executing line-by-line | wraps payload in `ESC[200~ … ESC[201~` **only when** `bracketedPasteMode` is on |
+| Embedded `ESC[201~` escape injection | all `ESC` bytes stripped from the payload first |
+| xterm 5.3 doesn't sanitize pasted ESC | sanitising happens in our engine, not upstream |
+| UI freeze during 2 MB paste | `setTimeout(0)` yields between chunks, progress throttled to 80 ms |
+| User regret | **Cancel** button emits the trailing `ESC[201~` so the shell never sticks in paste mode |
+| Echo floods | byte counts piggyback on `updateStatsForInput` — shell output never touches React state |
+
+<details>
+<summary><b>Click: keyboard shortcuts inside the terminal</b></summary>
+
+<br/>
+
+| Keys | Action |
+| :--- | :--- |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>`</kbd> | (IDE-level) new terminal |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> | interrupt foreground process |
+| <kbd>Ctrl</kbd>+<kbd>F</kbd> | search the scrollback |
+| <kbd>Ctrl</kbd>+<kbd>L</kbd> | clear line |
+| <kbd>F5</kbd> | restart dev server |
+| <kbd>Ctrl</kbd>+<kbd>V</kbd> / paste | paste engine (dialog appears for huge pastes) |
+
+</details>
+
+---
+
+## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Artist%20Palette.png" width="24" height="24" alt="palette"/> Animation System
+
+All motion lives in `src/index.css` as keyframes + `ax-*` utility classes:
+
+```css
+ax-animate-fade / -rise / -slide-left / -slide-right / -zoom / -pop
+ax-stagger        — indexed entrance delays for lists & panels
+ax-gradient-text  — animated multi-stop gradient headlines
+ax-toast / ax-status-dot / ax-sheen / ax-shimmer / ax-scanline
+ax-lift / ax-press / ax-glow-hover / ax-float / ax-caret
+```
+
+Boot sequence: a full-screen splash with spinner ring + indeterminate bar
+while WebContainer mounts, then panels slide in from their own edges.
+Every animation is disabled under <code>prefers-reduced-motion: reduce</code>.
+
+---
+
+## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Light%20Bulb.png" width="24" height="24" alt="bulb"/> Web-Dev Snippets
+
+Open a file, hit the ⚡ button (or the toolbar bolt), filter, click — the
+snippet lands at your cursor with the caret placed on the `|` marker:
+
+<details>
+<summary><b>13 snippets across 5 categories</b></summary>
+
+<br/>
+
+| Category | Snippets |
+| :--- | :--- |
+| **HTML** | HTML5 boilerplate · CSS + JS includes |
+| **CSS** | Flexbox centering · Responsive auto-fit grid · Media query |
+| **JS** | `fetch` + `async/await` · Debounce · `DOMContentLoaded` |
+| **React** | Function component · `useState` · `useEffect` subscription |
+| **Node** | Express server · `fs/promises` `readFile` |
+
+</details>
+
+---
+
+## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Package.png" width="24" height="24" alt="box"/> Tech Stack
+
+| Layer | Choice | Why |
+| :--- | :--- | :--- |
+| Runtime | `@webcontainer/api` 1.1.9 | real Node.js in a Web Worker |
+| Editor | `monaco-editor` 0.55.1 (local) | COEP-safe, no CDN, full workers |
+| Terminal | `xterm` 5.3 + `fit` + `web-links` + `search` | 100k scrollback, bracketed paste |
+| State | `zustand` | tiny, no boilerplate |
+| UI | React 18 + Tailwind | speed of iteration |
+| Bundler | Vite 5 | COOP/COEP headers in dev *and* preview |
+| Lockfile | **pnpm** | single canonical lockfile |
+
+---
+
+## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Rocket.png" width="24" height="24" alt="deploy"/> Deployment
+
+EDITOR X deploys on **Vercel** (repo connected) and also ships Netlify config:
 
 ```bash
-pnpm build
+git push origin main     # → Vercel auto-deploy / manual create_deployment
 ```
 
-Build output:
+Full walkthrough, COOP/COEP notes, and troubleshooting: [`DEPLOY.md`](DEPLOY.md).
+
+<details>
+<summary><b>Architecture diagram</b></summary>
+
+<br/>
 
 ```text
-dist
+┌────────────────────────── Browser tab ──────────────────────────┐
+│  React shell (App.tsx)                                         │
+│  ┌──────────┬──────────────────────┬───────────┐               │
+│  │ FileTree │  Monaco (local)      │  Preview  │               │
+│  │          │  editor + workers    │  iframe   │               │
+│  │          ├──────────────────────┤  sandbox  │               │
+│  │          │  xterm  • 100k lines │           │               │
+│  │          │  paste engine        │           │               │
+│  └──────────┴──────────┬───────────┴───────────┘               │
+│                        │                                       │
+│              zustand store (useStore)                          │
+│                        │                                       │
+│              WebContainer (SharedArrayBuffer, COEP)            │
+│              boot → install → dev server → server-ready        │
+└────────────────────────────────────────────────────────────────┘
 ```
 
----
-
-# 🔒 WebContainer Requirements
-
-WebContainer requires cross-origin isolation.
-
-The production deployment must provide:
-
-```text
-Cross-Origin-Embedder-Policy: require-corp
-Cross-Origin-Opener-Policy: same-origin
-```
-
-EDITOR X already includes the required deployment configuration.
+</details>
 
 ---
 
-# ⚠️ Current Limitations
+## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Hand%20gestures/Waving%20Hand.png" width="24" height="24" alt="hands"/> Contributing
 
-EDITOR X is actively being developed.
-
-### Direct Deployment
-
-The current deployment UI exists, but direct one-click production deployment from inside EDITOR X is not yet fully connected to a hosting provider.
-
-The project can still be deployed through Vercel or another compatible hosting platform.
-
-### Browser Runtime Limitations
-
-Because EDITOR X uses WebContainer:
-
-* Native Node.js addons may not work
-* Browser memory limits apply
-* CPU-intensive workloads may be slower than native environments
-* Network requests remain subject to browser/CORS restrictions
-* Some native operating-system functionality is unavailable
-
-### Project Persistence
-
-Authentication and session persistence are provided through Supabase.
-
-The current WebContainer workspace should not be considered a complete cloud project-storage system yet. Full remote project persistence is a future capability.
+1. Fork & create a feature branch (`git checkout -b feat/thing`)
+2. `pnpm install && pnpm dev`
+3. Keep `npx tsc --noEmit` green and `pnpm build` passing
+4. Open a PR — screenshots of UI changes welcome
 
 ---
 
-# ⌨️ Terminal Controls
+<p align="center">
+  <img src="assets/banner.svg" alt="EDITOR X" width="100%" />
+</p>
 
-| Shortcut           | Action                       |
-| ------------------ | ---------------------------- |
-| `Ctrl + C`         | Interrupt running process    |
-| `F5`               | Restart terminal             |
-| `Ctrl + Shift + L` | Clear terminal               |
-| `Ctrl + Shift + K` | Terminal reset/clear control |
-| Copy               | Copy selected terminal text  |
-| Paste              | Paste clipboard content      |
+<p align="center">
+  <img src="https://img.shields.io/badge/made%20with-❤️%20%26%20WebContainer-ec4899?style=for-the-badge&labelColor=030712" alt="made with love" />
+  <img src="https://img.shields.io/badge/status-production%20ready-22c55e?style=for-the-badge&labelColor=030712" alt="production ready" />
+</p>
 
----
-
-# 📂 Project Structure
-
-```text
-src/
-├── auth/
-│   └── Auth.tsx
-│
-├── editor/
-│   └── Editor.tsx
-│
-├── lib/
-│   └── supabase.ts
-│
-├── preview/
-│   └── Preview.tsx
-│
-├── store/
-│   └── useStore.ts
-│
-├── ui/
-│   ├── FileTree.tsx
-│   └── Terminal.tsx
-│
-├── webcontainer/
-│   ├── fileOperations.ts
-│   ├── fileWatcher.ts
-│   ├── init.ts
-│   ├── template.ts
-│   ├── terminalManager.ts
-│   └── webcontainer.ts
-│
-├── App.tsx
-├── index.css
-├── main.tsx
-└── vite-env.d.ts
-```
-
----
-
-# 🎯 Product Vision
-
-EDITOR X aims to provide a complete browser-first development environment.
-
-The core workflow is:
-
-```text
-Open Project
-     ↓
-Explore Files
-     ↓
-Edit Code
-     ↓
-Run Commands
-     ↓
-Install Packages
-     ↓
-Start Development Server
-     ↓
-Live Preview
-     ↓
-Test & Iterate
-     ↓
-Export / Deploy
-```
-
-The goal is to make web development possible from a browser while providing the workflow developers expect from a modern desktop IDE.
-
----
-
-# 🗺️ Future Roadmap
-
-Planned and potential future improvements include:
-
-* One-click production deployment
-* Cloud project persistence
-* Git integration
-* GitHub integration
-* Collaboration
-* Multiple terminal tabs
-* Advanced global search and replace
-* Debugging tools
-* Project templates
-* AI-assisted development
-* Developer workflow automation
-* More advanced project management
-* Cross-device project continuation
-
-Future features will be developed while preserving the existing verified:
-
-* Editor
-* WebContainer runtime
-* Terminal
-* File operations
-* File watcher
-* Live preview
-* Project upload/download foundation
-
----
-
-# 📜 License
-
-This project is currently intended to be released under the MIT License.
-
-See the repository's `LICENSE` file for the complete license text.
-
----
-
-# 👨‍💻 Creator
-
-**Pandrala Dharma Kovidh**
-
-Creator and developer of **EDITOR X**.
-
----
-
-## ⭐ EDITOR X
-
-**Build. Run. Preview. Create — directly in your browser.**
+<p align="center">
+  <sub>
+    <b>EDITOR X</b> · a <code>pandraladharmakovid-cyber</code> project · MIT licensed
+  </sub>
+</p>

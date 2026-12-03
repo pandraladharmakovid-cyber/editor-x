@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="EDITOR X banner">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#030712"/>
+      <stop offset="0.5" stop-color="#0b1224"/>
+      <stop offset="1" stop-color="#030712"/>
+      <animate attributeName="x1" values="0;1;0" dur="8s" repeatCount="indefinite"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee">
+        <animate attributeName="stop-color" values="#22d3ee;#3b82f6;#a855f7;#22d3ee" dur="6s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="0.5" stop-color="#3b82f6">
+        <animate attributeName="stop-color" values="#3b82f6;#a855f7;#22d3ee;#3b82f6" dur="6s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="1" stop-color="#a855f7">
+        <animate attributeName="stop-color" values="#a855f7;#22d3ee;#3b82f6;#a855f7" dur="6s" repeatCount="indefinite"/>
+      </stop>
+    </linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="transparent"/>
+      <stop offset="0.5" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="transparent"/>
+      <animate attributeName="x1" values="-1;0;-1" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="0;1;0" dur="3s" repeatCount="indefinite"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#1f2937" stroke-width="1" opacity="0.5"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="320" rx="16" fill="url(#bg)"/>
+  <rect width="1200" height="320" rx="16" fill="url(#grid)"/>
+
+  <!-- floating code tokens -->
+  <g font-family="monospace" font-size="26" fill="#1f4e79" opacity="0.9">
+    <text x="90" y="80">&lt;/&gt;
+      <animateTransform attributeName="transform" type="translate" values="0 0;0 -12;0 0" dur="4s" repeatCount="indefinite"/>
+    </text>
+    <text x="1050" y="90">{ }
+      <animateTransform attributeName="transform" type="translate" values="0 0;0 10;0 0" dur="5s" repeatCount="indefinite"/>
+    </text>
+    <text x="180" y="260">=&gt;
+      <animateTransform attributeName="transform" type="translate" values="0 0;8 0;0 0" dur="6s" repeatCount="indefinite"/>
+    </text>
+    <text x="980" y="255">$ _
+      <animateTransform attributeName="transform" type="translate" values="0 0;-8 0;0 0" dur="4.5s" repeatCount="indefinite"/>
+    </text>
+    <text x="600" y="55" text-anchor="middle" font-size="20" fill="#374151">( 100k-line paste ready )
+      <animate attributeName="opacity" values="0.3;1;0.3" dur="2.5s" repeatCount="indefinite"/>
+    </text>
+  </g>
+
+  <!-- title -->
+  <text x="600" y="175" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="84" font-weight="800" letter-spacing="6" fill="url(#title)">EDITOR X</text>
+
+  <!-- subtitle -->
+  <text x="600" y="222" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="22" fill="#9ca3af">The browser IDE that runs Node.js — Monaco · xterm · WebContainer</text>
+
+  <!-- animated hairline -->
+  <rect x="300" y="252" width="600" height="3" rx="2" fill="url(#hair)"/>
+
+  <!-- pulsing dots -->
+  <g>
+    <circle cx="540" cy="284" r="5" fill="#22d3ee">
+      <animate attributeName="opacity" values="0.3;1;0.3" dur="1.4s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="600" cy="284" r="5" fill="#3b82f6">
+      <animate attributeName="opacity" values="0.3;1;0.3" dur="1.4s" begin="0.3s" repeatCount="indefinite"/>
+    </circle>
+    <circle cx="660" cy="284" r="5" fill="#a855f7">
+      <animate attributeName="opacity" values="0.3;1;0.3" dur="1.4s" begin="0.6s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <rect x="1" y="1" width="1198" height="318" rx="16" fill="none" stroke="#1f2937" stroke-width="2"/>
+</svg>
